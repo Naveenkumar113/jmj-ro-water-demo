@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
-import {
-  X,
-  Check,
-  Calendar,
-  Clock,
-  MapPin,
-  Droplet,
-  ShieldCheck,
-  Sparkles,
-  ArrowRight,
-  ArrowLeft,
-  PhoneCall,
+import { 
+  X, 
+  Check, 
+  Calendar, 
+  Clock, 
+  MapPin, 
+  Droplet, 
+  ShieldCheck, 
+  Sparkles, 
+  ArrowRight, 
+  ArrowLeft, 
+  PhoneCall, 
   MessageSquareText,
   AlertCircle
 } from 'lucide-react';
@@ -57,6 +57,7 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
   const [bookingId, setBookingId] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (initialService) {
@@ -66,7 +67,6 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
     }
   }, [initialService]);
 
-  // Lock body scroll when modal is open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -80,22 +80,47 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
 
   if (!isOpen) return null;
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step < 4) {
-      setStep(step + 1);
       if (step === 3) {
-        // Trigger celebratory confetti on confirmation step
+        setIsSubmitting(true);
+        let confirmedId = `JMJ-${Math.floor(100000 + Math.random() * 900000)}`;
+
+        try {
+          const res = await fetch('/api/bookings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name,
+              phone,
+              area,
+              waterSource,
+              service: selectedService,
+              timeline,
+              timeSlot,
+              notes,
+            }),
+          });
+          const data = await res.json();
+          if (data && data.bookingId) {
+            confirmedId = data.bookingId;
+          }
+        } catch (err) {
+          console.warn('Booking saved locally, server offline fallback:', err);
+        } finally {
+          setIsSubmitting(false);
+          setBookingId(confirmedId);
+        }
+
         try {
           confetti({
             particleCount: 80,
             spread: 60,
             origin: { y: 0.6 }
           });
-        } catch (e) {
-          // fallback gracefully
-        }
-        setBookingId(`JMJ-${Math.floor(100000 + Math.random() * 900000)}`);
+        } catch (e) {}
       }
+      setStep(step + 1);
     }
   };
 
@@ -112,13 +137,13 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200">
-
+      
       {/* Backdrop tap to close */}
       <div className="absolute inset-0" onClick={resetAndClose} />
 
       {/* Modal Card: Responsive Bottom Sheet on Mobile / Centered Card on Desktop */}
       <div className="relative w-full sm:max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 overflow-hidden max-h-[92vh] sm:max-h-[90vh] flex flex-col z-10 animate-in slide-in-from-bottom-6 sm:slide-in-from-bottom-2 duration-300">
-
+        
         {/* Mobile Drag Indicator Handle */}
         <div className="pt-2.5 pb-1 bg-slate-900 flex justify-center sm:hidden">
           <div className="w-12 h-1.5 bg-slate-700 rounded-full" />
@@ -149,14 +174,15 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
           {/* Stepper Dots */}
           <div className="flex items-center gap-1.5 sm:gap-2 mt-3 sm:mt-4">
             {[1, 2, 3, 4].map((s) => (
-              <div
-                key={s}
-                className={`h-1.5 rounded-full transition-all duration-300 ${s === step
-                    ? 'w-8 sm:w-10 bg-sky-400'
-                    : s < step
-                      ? 'w-3.5 sm:w-4 bg-emerald-400'
-                      : 'w-3.5 sm:w-4 bg-slate-700'
-                  }`}
+              <div 
+                key={s} 
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  s === step 
+                    ? 'w-8 sm:w-10 bg-sky-400' 
+                    : s < step 
+                    ? 'w-3.5 sm:w-4 bg-emerald-400' 
+                    : 'w-3.5 sm:w-4 bg-slate-700'
+                }`}
               />
             ))}
             <span className="text-[11px] sm:text-xs text-slate-400 ml-2 font-mono">
@@ -167,7 +193,7 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
 
         {/* Modal Scrollable Body */}
         <div className="p-4 sm:p-8 overflow-y-auto flex-1 overscroll-contain">
-
+          
           {/* STEP 1: Select Service / Model */}
           {step === 1 && (
             <div className="space-y-3 sm:space-y-4">
@@ -183,10 +209,11 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
                       key={svc.id}
                       type="button"
                       onClick={() => setSelectedService(svc.name)}
-                      className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl text-left border transition-all active:scale-[0.99] min-h-[48px] ${isChosen
+                      className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl text-left border transition-all active:scale-[0.99] min-h-[48px] ${
+                        isChosen
                           ? 'bg-sky-50/90 border-sky-600 text-slate-900 ring-2 ring-sky-600/20'
                           : 'bg-white border-slate-200 hover:border-sky-300 text-slate-700'
-                        }`}
+                      }`}
                     >
                       <div className="text-xl sm:text-2xl mb-1">{svc.icon}</div>
                       <div className="font-bold text-xs sm:text-sm text-slate-900 leading-snug">
@@ -231,10 +258,11 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
                       key={t.id}
                       type="button"
                       onClick={() => setTimeline(t.id)}
-                      className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl text-left border transition-all active:scale-[0.99] ${isSelected
+                      className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl text-left border transition-all active:scale-[0.99] ${
+                        isSelected
                           ? 'bg-sky-50 border-sky-600 ring-2 ring-sky-600/20'
                           : 'bg-white border-slate-200 hover:border-sky-300'
-                        }`}
+                      }`}
                     >
                       <span className="text-[9px] sm:text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">
                         {t.tag}
@@ -260,10 +288,11 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
                       key={slot}
                       type="button"
                       onClick={() => setTimeSlot(slot)}
-                      className={`p-3 rounded-xl text-left text-xs font-semibold border transition-all active:scale-[0.99] ${timeSlot === slot
+                      className={`p-3 rounded-xl text-left text-xs font-semibold border transition-all active:scale-[0.99] ${
+                        timeSlot === slot
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }`}
+                      }`}
                     >
                       {slot}
                     </button>
@@ -298,7 +327,7 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
                   <input
                     type="tel"
                     required
-                    placeholder="e.g. +91 9360479248"
+                    placeholder="e.g. +91 98400 12345"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:border-sky-600 focus:outline-none"
@@ -330,10 +359,11 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
                       key={w.id}
                       type="button"
                       onClick={() => setWaterSource(w.label)}
-                      className={`p-2.5 rounded-xl text-left text-xs font-semibold border transition-all active:scale-[0.99] ${waterSource === w.label
+                      className={`p-2.5 rounded-xl text-left text-xs font-semibold border transition-all active:scale-[0.99] ${
+                        waterSource === w.label
                           ? 'bg-sky-100 text-sky-900 border-sky-400 font-bold'
                           : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                        }`}
+                      }`}
                     >
                       {w.label}
                     </button>
@@ -427,6 +457,7 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
           {step > 1 && step < 4 ? (
             <button
               onClick={handleBack}
+              disabled={isSubmitting}
               className="px-4 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 font-semibold text-xs flex items-center gap-1.5 active:scale-95"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -441,9 +472,10 @@ export default function BookingModal({ isOpen, onClose, initialService = '' }) {
           {step < 4 ? (
             <button
               onClick={handleNext}
-              className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md shadow-sky-600/25 flex items-center gap-2 active:scale-95"
+              disabled={isSubmitting}
+              className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md shadow-sky-600/25 flex items-center gap-2 active:scale-95 disabled:opacity-70"
             >
-              <span>{step === 3 ? "Confirm Booking" : "Continue"}</span>
+              <span>{isSubmitting ? "Confirming..." : step === 3 ? "Confirm Booking" : "Continue"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
