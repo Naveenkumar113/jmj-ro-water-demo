@@ -1,0 +1,15 @@
+[
+  {
+    "id": "JMJ-553864",
+    "name": "Demo Customer",
+    "phone": "9840012345",
+    "area": "Chennai & Suburbs",
+    "waterSource": "Borewell",
+    "service": "Borewell TDS Balancing",
+    "timeline": "emergency",
+    "timeSlot": "09:00 AM - 12:00 PM",
+    "notes": "",
+    "status": "pending_dispatch",
+    "createdAt": "2026-11-29T10:35:06.465Z"
+  }
+]
